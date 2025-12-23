@@ -424,7 +424,11 @@ int cv::cuda::DeviceInfo::clockRate() const
 #ifndef HAVE_CUDA
     throw_no_cuda();
 #else
-    return deviceProps().get(device_id_)->clockRate;
+    #if CUDA_VERSION < 12000
+        return deviceProps().get(device_id_)->clockRate;
+    #else
+        return 0;  // clockRate is deprecated in CUDA 12.0+
+    #endif
 #endif
 }
 
@@ -487,7 +491,11 @@ bool cv::cuda::DeviceInfo::kernelExecTimeoutEnabled() const
 #ifndef HAVE_CUDA
     throw_no_cuda();
 #else
-    return deviceProps().get(device_id_)->kernelExecTimeoutEnabled != 0;
+    #if CUDA_VERSION < 12000
+        return deviceProps().get(device_id_)->kernelExecTimeoutEnabled != 0;
+    #else
+        return false;  // kernelExecTimeoutEnabled is deprecated in CUDA 12.0+
+    #endif
 #endif
 }
 
@@ -514,15 +522,19 @@ DeviceInfo::ComputeMode cv::cuda::DeviceInfo::computeMode() const
 #ifndef HAVE_CUDA
     throw_no_cuda();
 #else
-    static const ComputeMode tbl[] =
-    {
-        ComputeModeDefault,
-        ComputeModeExclusive,
-        ComputeModeProhibited,
-        ComputeModeExclusiveProcess
-    };
+    #if CUDA_VERSION < 12000
+        static const ComputeMode tbl[] =
+        {
+            ComputeModeDefault,
+            ComputeModeExclusive,
+            ComputeModeProhibited,
+            ComputeModeExclusiveProcess
+        };
 
-    return tbl[deviceProps().get(device_id_)->computeMode];
+        return tbl[deviceProps().get(device_id_)->computeMode];
+    #else
+        return ComputeModeDefault;  // computeMode is deprecated in CUDA 12.0+
+    #endif
 #endif
 }
 
@@ -554,7 +566,11 @@ int cv::cuda::DeviceInfo::maxTexture1DLinear() const
 #ifndef HAVE_CUDA
     throw_no_cuda();
 #else
-    return deviceProps().get(device_id_)->maxTexture1DLinear;
+    #if CUDA_VERSION < 12000
+        return deviceProps().get(device_id_)->maxTexture1DLinear;
+    #else
+        return 0;  // maxTexture1DLinear is deprecated in CUDA 12.0+
+    #endif
 #endif
 }
 
@@ -793,7 +809,11 @@ int cv::cuda::DeviceInfo::memoryClockRate() const
 #ifndef HAVE_CUDA
     throw_no_cuda();
 #else
-    return deviceProps().get(device_id_)->memoryClockRate;
+    #if CUDA_VERSION < 12000
+        return deviceProps().get(device_id_)->memoryClockRate;
+    #else
+        return 0;  // memoryClockRate is deprecated in CUDA 12.0+
+    #endif
 #endif
 }
 
@@ -933,7 +953,9 @@ void cv::cuda::printCudaDeviceInfo(int device)
         if (cores > 0)
             printf("  (%2d) Multiprocessors x (%2d) CUDA Cores/MP:     %d CUDA Cores\n", prop.multiProcessorCount, cores, cores * prop.multiProcessorCount);
 
-        printf("  GPU Clock Speed:                               %.2f GHz\n", prop.clockRate * 1e-6f);
+        #if CUDA_VERSION < 12000
+            printf("  GPU Clock Speed:                               %.2f GHz\n", prop.clockRate * 1e-6f);
+        #endif
 
         printf("  Max Texture Dimension Size (x,y,z)             1D=(%d), 2D=(%d,%d), 3D=(%d,%d,%d)\n",
             prop.maxTexture1D, prop.maxTexture2D[0], prop.maxTexture2D[1],
@@ -952,8 +974,12 @@ void cv::cuda::printCudaDeviceInfo(int device)
         printf("  Maximum memory pitch:                          %u bytes\n", (int)prop.memPitch);
         printf("  Texture alignment:                             %u bytes\n", (int)prop.textureAlignment);
 
-        printf("  Concurrent copy and execution:                 %s with %d copy engine(s)\n", (prop.deviceOverlap ? "Yes" : "No"), prop.asyncEngineCount);
-        printf("  Run time limit on kernels:                     %s\n", prop.kernelExecTimeoutEnabled ? "Yes" : "No");
+        #if CUDA_VERSION < 12000
+            printf("  Concurrent copy and execution:                 %s with %d copy engine(s)\n", (prop.deviceOverlap ? "Yes" : "No"), prop.asyncEngineCount);
+            printf("  Run time limit on kernels:                     %s\n", prop.kernelExecTimeoutEnabled ? "Yes" : "No");
+        #else
+            printf("  Concurrent copy and execution:                 Yes with %d copy engine(s)\n", prop.asyncEngineCount);
+        #endif
         printf("  Integrated GPU sharing Host Memory:            %s\n", prop.integrated ? "Yes" : "No");
         printf("  Support host page-locked memory mapping:       %s\n", prop.canMapHostMemory ? "Yes" : "No");
 
@@ -963,8 +989,10 @@ void cv::cuda::printCudaDeviceInfo(int device)
         printf("  Device is using TCC driver mode:               %s\n", prop.tccDriver ? "Yes" : "No");
         printf("  Device supports Unified Addressing (UVA):      %s\n", prop.unifiedAddressing ? "Yes" : "No");
         printf("  Device PCI Bus ID / PCI location ID:           %d / %d\n", prop.pciBusID, prop.pciDeviceID );
-        printf("  Compute Mode:\n");
-        printf("      %s \n", computeMode[prop.computeMode]);
+        #if CUDA_VERSION < 12000
+            printf("  Compute Mode:\n");
+            printf("      %s \n", computeMode[prop.computeMode]);
+        #endif
     }
 
     printf("\n");
